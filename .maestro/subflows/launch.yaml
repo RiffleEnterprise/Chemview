@@ -1,0 +1,7 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Methane.*"
+    timeout: 20000

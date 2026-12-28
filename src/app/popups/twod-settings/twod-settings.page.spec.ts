@@ -1,5 +1,6 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { IonicModule } from '@ionic/angular';
+import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
+import { testImports, testProviders } from '../../testing/test-providers';
 
 import { TwodSettingsPage } from './twod-settings.page';
 
@@ -7,10 +8,11 @@ describe('TwodSettingsPage', () => {
   let component: TwodSettingsPage;
   let fixture: ComponentFixture<TwodSettingsPage>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ TwodSettingsPage ],
-      imports: [IonicModule.forRoot()]
+      imports: [...testImports, FormsModule],
+      providers: testProviders
     }).compileComponents();
 
     fixture = TestBed.createComponent(TwodSettingsPage);

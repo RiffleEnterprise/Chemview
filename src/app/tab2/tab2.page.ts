@@ -1,10 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { FavoriteService } from '../services/favorite.service';
 import { ImageSaverService } from '../services/image-saver.service';
-import { ToastController } from '@ionic/angular';
-import { AlertController } from '@ionic/angular';
+import { ToastController } from '@ionic/angular/lazy';
+import { AlertController } from '@ionic/angular/lazy';
 const NGL = require('ngl/dist/ngl.js')
 
 
@@ -18,9 +18,11 @@ class TouchListener{
 }
 
 @Component({
-  selector: 'app-tab2',
-  templateUrl: 'tab2.page.html',
-  styleUrls: ['tab2.page.scss']
+    selector: 'app-tab2',
+    templateUrl: 'tab2.page.html',
+    styleUrls: ['tab2.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 
 export class Tab2Page {

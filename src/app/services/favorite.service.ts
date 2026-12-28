@@ -12,7 +12,8 @@ export class FavoriteService {
   //our storage object
   private _storage
 
-  favorites
+  //empty until storage has loaded
+  favorites = []
 
   constructor(private storage:Storage) { 
     this.init()

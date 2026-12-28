@@ -1,46 +1,52 @@
 <!-- Search Bar -->
 <ion-grid id="topUI">
-    <ion-row>
-        <ion-col size="10">
-          <ion-searchbar *ngIf="popSearch" placeholder="Chemical Name" color = "dark" animated [(ngModel)]="searchQuery" 
-          (search)="search($event,true)" id="searchBar"></ion-searchbar>
-      </ion-col>
-      <ion-col size="1">
-          <ion-button *ngIf="!favorite" (click)="addFavorite()" color = "tertiary" id="favorite">
-              <ion-icon  name="heart-outline"></ion-icon>
-          </ion-button>
-          <ion-button *ngIf="favorite" (click)="removeFavorite()" color = "tertiary"  id="favorite">
-              <ion-icon  name="heart-sharp"></ion-icon>
-          </ion-button>       
-      </ion-col>
+  <ion-row>
+    <ion-col size="10">
+      @if (popSearch) {
+        <ion-searchbar placeholder="Chemical Name" color = "dark" animated [(ngModel)]="searchQuery"
+        (search)="search($event,true)" id="searchBar"></ion-searchbar>
+      }
+    </ion-col>
+    <ion-col size="1">
+      @if (!favorite) {
+        <ion-button (click)="addFavorite()" aria-label="Add to favorites" color = "tertiary" id="favorite">
+          <ion-icon  name="heart-outline"></ion-icon>
+        </ion-button>
+      }
+      @if (favorite) {
+        <ion-button (click)="removeFavorite()" aria-label="Remove from favorites" color = "tertiary"  id="favorite">
+          <ion-icon  name="heart-sharp"></ion-icon>
+        </ion-button>
+      }
+    </ion-col>
 
-    </ion-row>
-    <!-- Keeping this here till we can get image saving working-->
-    <!-- <ion-row>
-    <ion-col size = "10">
-        <!-- empty for spacing
-    </ion-col>
-    <ion-col size="2">
-        <ion-button (click)="saveCanvas()" color = "tertiary" >
-            <ion-icon  name="download-sharp"></ion-icon>
-        </ion-button>  
-    </ion-col>
-    </ion-row> -->
+  </ion-row>
+  <!-- Keeping this here till we can get image saving working-->
+  <!-- <ion-row>
+  <ion-col size = "10">
+    <!-- empty for spacing
+  </ion-col>
+  <ion-col size="2">
+    <ion-button (click)="saveCanvas()" color = "tertiary" >
+      <ion-icon  name="download-sharp"></ion-icon>
+    </ion-button>
+  </ion-col>
+</ion-row> -->
 </ion-grid>
 
 
 <!-- Bottom information  -->
 <ion-grid id="bottomUI">
-    <ion-row>
-        <ion-col size = "12">
-            {{this.currentChem.getName() + " " + this.currentChem.getFormula()}}
-        </ion-col>
-    </ion-row>
+  <ion-row>
+    <ion-col size = "12">
+      {{this.currentChem.getName() + " " + this.currentChem.getFormula()}}
+    </ion-col>
+  </ion-row>
 </ion-grid>
 
 
 <!-- NGL Viewer -->
-<div id="threed"></div>  
+<div id="threed"></div>
 
 
 

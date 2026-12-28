@@ -1,65 +1,98 @@
-import { Component } from '@angular/core';
+import { Component, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { FavoriteService } from '../services/favorite.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { Router } from '@angular/router';
-import { AdMob } from '@admob-plus/ionic/ngx';
-import { Platform } from '@ionic/angular';
+import { Capacitor, PluginListenerHandle } from '@capacitor/core';
+import { AdMob, BannerAdPluginEvents, BannerAdPosition } from '@capacitor-community/admob';
 
 @Component({
-  selector: 'app-tab3',
-  templateUrl: 'tab3.page.html',
-  styleUrls: ['tab3.page.scss']
+    selector: 'app-tab3',
+    templateUrl: 'tab3.page.html',
+    styleUrls: ['tab3.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class Tab3Page {
   favorites=[]
   empty:boolean = true
 
   //special for admob
-  admobBanner
-  admobSetup:boolean = false
+  //TODO make an android banner, both platforms use the iOS unit right now
+  private readonly bannerAdId = 'ca-app-pub-7436607995177518/9807257626'
+  private admobSetup:Promise<void>
+  private bannerCreated = false
+  private visible = false
+  private sizeListener:PluginListenerHandle
+  //height of the banner overlaying the top of the page, so the header can move below it
+  bannerHeight = 0
+  private lastBannerHeight = 0
 
   constructor(
     private favoriteService:FavoriteService,
     private currentChemService:CurrentChemService,
     private router:Router,
-    private admob:AdMob,
-    private platform:Platform) 
+    private zone:NgZone)
     {
-    this.platform.ready().then(async () => {
-      await this.admob.start();
-      this.admob.requestTrackingAuthorization()
-      if(this.platform.is("ios")){
-        //ios admob
-        console.log("Running ios")
-        this.admobBanner = new this.admob.BannerAd({
-          adUnitId: 'ca-app-pub-7436607995177518/9807257626',
-          position: 'top'
-        });
+    this.admobSetup = this.setupAdMob()
+  }
+
+  private async setupAdMob(){
+    //ads only exist in the native app
+    if(!Capacitor.isNativePlatform()){
+      return
+    }
+    this.sizeListener = await AdMob.addListener(BannerAdPluginEvents.SizeChanged, size => {
+      this.zone.run(() => {
+        if(size.height > 0){
+          this.lastBannerHeight = size.height
+        }
+        this.bannerHeight = this.visible ? size.height : 0
+      })
+    })
+    await AdMob.initialize()
+    await AdMob.requestTrackingAuthorization()
+  }
+
+  private async showBanner(){
+    try{
+      await this.admobSetup
+      //the user may have left the tab while we were waiting
+      if(!this.visible || !Capacitor.isNativePlatform()){
+        return
+      }
+      if(this.bannerCreated){
+        await AdMob.resumeBanner()
+        this.bannerHeight = this.lastBannerHeight
       }
       else{
-        //andriod admob
-        console.log("Running andrioid")
-        this.admobBanner = new this.admob.BannerAd({
-          //TODO make an android banner
-          //These are the same right now
-          adUnitId: 'ca-app-pub-7436607995177518/9807257626',
-          position: 'top'
-        });
+        this.bannerCreated = true
+        await AdMob.showBanner({ adId: this.bannerAdId, position: BannerAdPosition.TOP_CENTER })
       }
-      this.admobBanner.show();
-      this.admobSetup=true
-      
-      this.admob.on('admob.banner.load').subscribe(async () => {
-      });
-    });
+      if(!this.visible){
+        await this.hideBanner()
+      }
+    }
+    catch(err){
+      console.log(err)
+    }
+  }
+
+  private async hideBanner(){
+    this.bannerHeight = 0
+    if(this.bannerCreated){
+      await AdMob.hideBanner().catch(err => console.log(err))
+    }
   }
 
   ionViewWillEnter(){
-    if(this.admobSetup){
-      this.admobBanner.show()
-    }
+    this.visible = true
+    this.showBanner()
     this.favorites = this.favoriteService.getFavorites()
     this.empty = this.favorites.length == 0
+  }
+
+  ngOnDestroy(){
+    this.sizeListener?.remove()
   }
 
   removeFavorite(favorite){
@@ -74,7 +107,8 @@ export class Tab3Page {
   }
   
   ionViewWillLeave(){
-    this.admobBanner.hide()
+    this.visible = false
+    this.hideBanner()
     console.log("leaving")
   }
 

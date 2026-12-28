@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 @Injectable({
   providedIn: 'root'
 })
@@ -10,7 +11,7 @@ export class PubchemService {
 
   async getSmiles(query:string){
     //Gets the canonical
-    let chemJson = await this.http.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+query+'/json').toPromise()
+    let chemJson = await firstValueFrom(this.http.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+query+'/json'))
     let smiles = await chemJson["PC_Compounds"][0].props[18].value.sval
     console.log(chemJson)
     return await smiles
@@ -18,14 +19,14 @@ export class PubchemService {
 
   async getSmilesIsomeric(query:string){
     //Gets the isomeric smile
-    let chemJson = await this.http.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+query+'/json').toPromise()
+    let chemJson = await firstValueFrom(this.http.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+query+'/json'))
     let smiles = await chemJson["PC_Compounds"][0].props[19].value.sval
     console.log(smiles)
     return await smiles
   }
 
   async getMolecularFormula(query:string){
-    let chemJson = await this.http.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+query+'/json').toPromise()
+    let chemJson = await firstValueFrom(this.http.get('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+query+'/json'))
     let formula = await chemJson["PC_Compounds"][0].props[16].value.sval
     console.log(formula)
     return await formula

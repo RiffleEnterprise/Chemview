@@ -1,0 +1,7 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- tapOn: "Favorites.*"
+# App Tracking Transparency prompt, shown on the first visit only
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true

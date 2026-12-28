@@ -1,7 +1,7 @@
 <ion-header>
   <ion-toolbar>
     <ion-title >Settings</ion-title>
-    <ion-button color="danger" (click)="dismiss()" slot="end">
+    <ion-button color="danger" (click)="dismiss()" aria-label="Close settings" slot="end">
       <ion-icon  name="close-sharp"></ion-icon>
     </ion-button>
   </ion-toolbar>
@@ -10,26 +10,16 @@
 <ion-content>
   <ion-list>
     <ion-item>
-      <ion-label>
-        Explicit Hydrogen
-      </ion-label>
-      <!-- Binds isImplicit to the value of the toggle below  -->
-      <ion-toggle [(ngModel)]="settings.explicitHydrogens" ></ion-toggle>
+      <ion-toggle [(ngModel)]="settings.explicitHydrogens">Explicit Hydrogen</ion-toggle>
     </ion-item>
     <ion-item>
-      <ion-label>
-        Display Atoms as Balls
-      </ion-label>
-      <ion-toggle [(ngModel)]="this.atomBalls"></ion-toggle>
+      <ion-toggle [(ngModel)]="this.atomBalls">Display Atoms as Balls</ion-toggle>
     </ion-item>
   <ion-item>
-    <ion-label>
-      Terminal Carbons
-    </ion-label>
-    <ion-toggle [(ngModel)]="settings.terminalCarbons"></ion-toggle>
+    <ion-toggle [(ngModel)]="settings.terminalCarbons">Terminal Carbons</ion-toggle>
   </ion-item>
   <ion-item>
-    <p id="contact">Reach out to contact@dylanriffle.com for any feature suggestions</p>
+    <p id="contact">Reach out to contact&#64;dylanriffle.com for any feature suggestions</p>
   </ion-item>
 </ion-list>
 </ion-content>

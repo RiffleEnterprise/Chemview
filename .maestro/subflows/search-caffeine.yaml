@@ -1,0 +1,8 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- tapOn: "Chemical Name"
+- inputText: "caffeine"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Caffeine C8H10N4O2"
+    timeout: 20000

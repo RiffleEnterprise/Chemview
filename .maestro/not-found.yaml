@@ -1,0 +1,11 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- runFlow: subflows/launch.yaml
+- tapOn: "Chemical Name"
+- inputText: "zzzznotachemical"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Chemcial Not Found"
+    timeout: 20000
+- tapOn: "OK"
+- assertVisible: "Methane.*"

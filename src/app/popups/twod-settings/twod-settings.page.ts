@@ -1,11 +1,13 @@
-import { Component, OnInit } from '@angular/core';
-import { ModalController } from '@ionic/angular';
-import { SettingsService } from 'src/app/services/settings.service';
-import { Settings,DefaultSettings } from 'src/app/models/settings';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ModalController } from '@ionic/angular/lazy';
+import { SettingsService } from '../../services/settings.service';
+import { Settings,DefaultSettings } from '../../models/settings';
 @Component({
-  selector: 'app-twod-settings',
-  templateUrl: './twod-settings.page.html',
-  styleUrls: ['./twod-settings.page.scss'],
+    selector: 'app-twod-settings',
+    templateUrl: './twod-settings.page.html',
+    styleUrls: ['./twod-settings.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class TwodSettingsPage implements OnInit {
   

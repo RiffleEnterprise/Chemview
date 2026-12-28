@@ -1,15 +1,15 @@
-import { Component } from '@angular/core';
-import { Platform } from '@ionic/angular';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Platform } from '@ionic/angular/lazy';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { FavoriteService } from '../services/favorite.service';
 
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/lazy';
 import { TwodSettingsPage } from '../popups/twod-settings/twod-settings.page';
 import { Settings,DefaultSettings } from '../models/settings';
 import { SettingsService } from '../services/settings.service';
 import { ImageSaverService } from '../services/image-saver.service';
-import { AlertController } from '@ionic/angular';
+import { AlertController } from '@ionic/angular/lazy';
 import { ThisReceiver } from '@angular/compiler';
 
 
@@ -17,9 +17,11 @@ import { ThisReceiver } from '@angular/compiler';
 const SmilesDrawer = require('smiles-drawer/app.js')
 
 @Component({
-  selector: 'app-tab1',
-  templateUrl: 'tab1.page.html',
-  styleUrls: ['tab1.page.scss']
+    selector: 'app-tab1',
+    templateUrl: 'tab1.page.html',
+    styleUrls: ['tab1.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class Tab1Page {
 

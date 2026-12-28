@@ -1,0 +1,11 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- runFlow: subflows/launch.yaml
+- runFlow: subflows/search-caffeine.yaml
+- tapOn: "Open settings"
+- assertVisible: "Explicit Hydrogen"
+- assertVisible: "Terminal Carbons"
+- tapOn: "Display Atoms as Balls"
+- tapOn: "Close settings"
+- assertVisible: "Caffeine C8H10N4O2"
+- takeScreenshot: 2d-balls

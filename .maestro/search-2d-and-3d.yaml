@@ -1,0 +1,9 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- runFlow: subflows/launch.yaml
+- runFlow: subflows/search-caffeine.yaml
+- takeScreenshot: 2d-caffeine
+- tapOn: "3D"
+- assertVisible: "Caffeine C8H10N4O2"
+- waitForAnimationToEnd
+- takeScreenshot: 3d-caffeine

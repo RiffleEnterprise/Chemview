@@ -1,0 +1,13 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- runFlow: subflows/launch.yaml
+- runFlow: subflows/search-caffeine.yaml
+- tapOn: "Add to favorites"
+- assertVisible: "Remove from favorites"
+- runFlow: subflows/open-favorites.yaml
+- assertVisible: "Caffeine"
+- tapOn: "Show Caffeine"
+- assertVisible: "Caffeine C8H10N4O2"
+- runFlow: subflows/open-favorites.yaml
+- tapOn: "Delete Caffeine"
+- assertNotVisible: "Caffeine"
