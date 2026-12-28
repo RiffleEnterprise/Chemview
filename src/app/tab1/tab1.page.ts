@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Platform } from '@ionic/angular/lazy';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
@@ -10,11 +10,7 @@ import { Settings,DefaultSettings } from '../models/settings';
 import { SettingsService } from '../services/settings.service';
 import { ImageSaverService } from '../services/image-saver.service';
 import { AlertController } from '@ionic/angular/lazy';
-import { ThisReceiver } from '@angular/compiler';
-
-
-
-const SmilesDrawer = require('smiles-drawer/app.js')
+import SmilesDrawer from 'smiles-drawer/app.js';
 
 @Component({
     selector: 'app-tab1',
@@ -23,7 +19,7 @@ const SmilesDrawer = require('smiles-drawer/app.js')
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class Tab1Page {
+export class Tab1Page implements OnInit {
 
   popSearch = true
   searchQuery:string;
@@ -67,11 +63,10 @@ export class Tab1Page {
   }
   
   refreshView(){
-    let self = this
     this.pubchem.getSmiles(this.currentChem.getName()).then(smiles =>{
-      SmilesDrawer.parse(smiles, function (tree) {
-        self.smilesDrawer.draw(tree, 'twod', 'light', false);
-        }, function (err) {
+      SmilesDrawer.parse(smiles, (tree) => {
+        this.smilesDrawer.draw(tree, 'twod', 'light', false);
+        }, (err) => {
             console.log(err);
         })
   
@@ -81,7 +76,7 @@ export class Tab1Page {
 
   async search(event,first:boolean){
     console.log("term is:"+ this.searchQuery)
-    let pastName = this.currentChem.getName()
+    const pastName = this.currentChem.getName()
     console.log("past name: " + pastName)
     try{
       await this.currentChem.setName(this.searchQuery)
@@ -139,7 +134,7 @@ export class Tab1Page {
     const modal = await this.modalController.create({
       component: TwodSettingsPage,
     });
-    modal.onWillDismiss().then(data=>{
+    modal.onWillDismiss().then(()=>{
       this.settings = this.settingsService.getSettings()
       this._setSettingDimensions()
       console.log(this.settings)
@@ -150,7 +145,6 @@ export class Tab1Page {
   }
 
   saveCanvas(){
-    let canvas = document.getElementById("twod")
     //this.imageSaverService.saveImage(canvas)
   }
 

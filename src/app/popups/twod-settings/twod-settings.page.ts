@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ModalController } from '@ionic/angular/lazy';
 import { SettingsService } from '../../services/settings.service';
 import { Settings,DefaultSettings } from '../../models/settings';
@@ -9,7 +9,7 @@ import { Settings,DefaultSettings } from '../../models/settings';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class TwodSettingsPage implements OnInit {
+export class TwodSettingsPage {
   
   settings:Settings = new DefaultSettings
   atomBalls:boolean
@@ -23,10 +23,6 @@ export class TwodSettingsPage implements OnInit {
     console.log(this.settings)
   }
   
-  
-  ngOnInit() {
-  }
-
   
   dismiss() {
     // using the injected ModalController this page

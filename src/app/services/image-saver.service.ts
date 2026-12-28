@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 
-var domtoimage = require('dom-to-image');
-// var domtoimage = require('dom-to-image');
+// saving images is disabled; restoring it needs: import domtoimage from 'dom-to-image';
 
 @Injectable({
   providedIn: 'root'

@@ -1,21 +1,11 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { FavoriteService } from '../services/favorite.service';
 import { ImageSaverService } from '../services/image-saver.service';
 import { ToastController } from '@ionic/angular/lazy';
 import { AlertController } from '@ionic/angular/lazy';
-const NGL = require('ngl/dist/ngl.js')
-
-
-class TouchListener{
-  constructor(private text:string){
-
-  }
-  apply(){
-    console.log(this.text)
-  }
-}
+import * as NGL from 'ngl/dist/ngl.js';
 
 @Component({
     selector: 'app-tab2',
@@ -25,7 +15,7 @@ class TouchListener{
     standalone: false
 })
 
-export class Tab2Page {
+export class Tab2Page implements OnInit {
   //the div that that ngl projects onto
   stage
   //used to fix search bar not non-focussing glitch
@@ -64,17 +54,16 @@ export class Tab2Page {
   refreshView(){
     this.stage.removeAllComponents()
     console.log(this.currentChem.getName( ))
-    let self = this
-    this.stage.loadFile(this.pubchem.getSDFLink(this.currentChem.getName()),{ ext: "sdf" } ).then( function( comp ){
+    this.stage.loadFile(this.pubchem.getSDFLink(this.currentChem.getName()),{ ext: "sdf" } ).then( ( comp ) => {
       comp.addRepresentation( "ball+stick", { multipleBond: true } );
-      self.stage.autoView();
+      this.stage.autoView();
     } );
     this.stage.setSpin(false);
   }
 
   async search(event,first:boolean){
     console.log("term is:"+ this.searchQuery)
-    let pastName = this.currentChem.getName()
+    const pastName = this.currentChem.getName()
     console.log("past name: " + pastName)
     try{
       await this.currentChem.setName(this.searchQuery)
@@ -140,7 +129,6 @@ export class Tab2Page {
   }
 
   saveCanvas(){
-    let canvas = document.getElementById("threed")
     //this.imageSaverService.saveImage(canvas)
   }
 

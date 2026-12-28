@@ -1,4 +1,4 @@
-import { Component, NgZone, ChangeDetectionStrategy } from '@angular/core';
+import { Component, NgZone, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FavoriteService } from '../services/favorite.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { Router } from '@angular/router';
@@ -12,7 +12,7 @@ import { AdMob, BannerAdPluginEvents, BannerAdPosition } from '@capacitor-commun
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class Tab3Page {
+export class Tab3Page implements OnDestroy {
   favorites=[]
   empty:boolean = true
 

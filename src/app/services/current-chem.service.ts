@@ -30,7 +30,7 @@ export class CurrentChemService {
    * turns the chemical names from what ever input into all lowercase with capitcal first letters
    */
   private _standardizeChemicalName(name:string){
-    let standardName = name.toLowerCase()
+    const standardName = name.toLowerCase()
     return standardName.charAt(0).toUpperCase() + standardName.slice(1)
   }
   
