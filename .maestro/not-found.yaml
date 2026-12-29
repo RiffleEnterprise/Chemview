@@ -2,6 +2,11 @@ appId: com.dylanriffle.chemviewer.agent
 ---
 - runFlow: subflows/launch.yaml
 - tapOn: "Chemical Name"
+- waitForAnimationToEnd:
+    timeout: 3000
+# the first tap after a fresh launch does not focus the field
+- tapOn:
+    point: "40%,12%"
 - inputText: "zzzznotachemical"
 - pressKey: Enter
 - extendedWaitUntil:

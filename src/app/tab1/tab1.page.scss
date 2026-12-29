@@ -5,17 +5,19 @@
 }
 #topUI{
     position: absolute;
-    top:3vh;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
     width: 100vw;
 
 }
 
 #bottomUI{
     position: absolute;
-    height:5vh;
-    top:75vh;
-    width:100vw ;
-    color:black;
-    font-size: 5vh;
-    align-content: center;
+    bottom: 8px;
+    width: 100%;
+    padding: 0 12px;
+    color: black;
+    font-size: 22px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    pointer-events: none;
 }

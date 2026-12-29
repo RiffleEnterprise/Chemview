@@ -2,6 +2,7 @@ appId: com.dylanriffle.chemviewer.agent
 ---
 - launchApp:
     clearState: true
+- setOrientation: PORTRAIT
 - extendedWaitUntil:
     visible: "Methane.*"
     timeout: 20000

@@ -1,6 +1,11 @@
 appId: com.dylanriffle.chemviewer.agent
 ---
 - tapOn: "Chemical Name"
+- waitForAnimationToEnd:
+    timeout: 3000
+# the first tap after a fresh launch does not focus the field
+- tapOn:
+    point: "40%,12%"
 - inputText: "caffeine"
 - pressKey: Enter
 - extendedWaitUntil:
