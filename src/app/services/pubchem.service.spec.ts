@@ -33,8 +33,7 @@ describe('PubchemService', () => {
 
   it('reads the molecular formula from the PubChem response', async () => {
     const result = service.getMolecularFormula('Water');
-    const props = [];
-    props[16] = { value: { sval: 'H2O' } };
+    const props = [{ urn: { label: 'Molecular Formula' }, value: { sval: 'H2O' } }];
     TestBed.inject(HttpTestingController)
       .expectOne('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/Water/json')
       .flush({ PC_Compounds: [{ props }] });

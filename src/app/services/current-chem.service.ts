@@ -10,7 +10,7 @@ import { ImportedStructure } from './structure-file';
 export class CurrentChemService {
 
   name:string = "Methane";
-  formula:string = "C";
+  formula:string = "CH4";
   /** set while showing a structure opened from a file instead of a PubChem compound */
   file:ImportedStructure | null = null
   /** emits after the current chemical has changed */

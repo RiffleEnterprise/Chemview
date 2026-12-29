@@ -10,7 +10,7 @@ appId: com.dylanriffle.chemviewer.agent
 - inputText: "zzzznotachemical"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Chemcial Not Found"
+    visible: "Chemical Not Found"
     timeout: 20000
 - tapOn: "OK"
 - assertVisible: "Methane.*"

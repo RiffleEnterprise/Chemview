@@ -5,6 +5,7 @@ import { OfflineStoreService } from '../services/offline-store.service';
 import { AlertController } from '@ionic/angular/lazy';
 import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
+import { AdConsentService, PRIVACY_POLICY_URL } from '../services/ad-consent.service';
 import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { AdMob, BannerAdPluginEvents, BannerAdPosition } from '@capacitor-community/admob';
 
@@ -17,6 +18,7 @@ import { AdMob, BannerAdPluginEvents, BannerAdPosition } from '@capacitor-commun
 })
 export class Tab3Page implements OnDestroy {
   favorites=[]
+  readonly privacyPolicyUrl = PRIVACY_POLICY_URL
   empty:boolean = true
   //favorites that have a saved copy on this device
   savedOffline = new Set<string>()
@@ -25,7 +27,7 @@ export class Tab3Page implements OnDestroy {
   //special for admob
   //TODO make an android banner, both platforms use the iOS unit right now
   private readonly bannerAdId = 'ca-app-pub-7436607995177518/9807257626'
-  private admobSetup:Promise<void>
+  private admobSetup:Promise<boolean>
   private bannerCreated = false
   private visible = false
   private sizeListener:PluginListenerHandle
@@ -39,18 +41,19 @@ export class Tab3Page implements OnDestroy {
     private router:Router,
     private zone:NgZone,
     private offline:OfflineStoreService,
-    private alertController:AlertController)
+    private alertController:AlertController,
+    readonly consent:AdConsentService)
     {
     this.offlineChanges = offline.changes.subscribe(() => this.checkOffline())
-    this.admobSetup = this.setupAdMob()
   }
 
+  /** Resolves true when a banner may be shown. */
   private async setupAdMob(){
     //ads only exist in the native app
     if(!Capacitor.isNativePlatform()){
-      return
+      return false
     }
-    this.sizeListener = await AdMob.addListener(BannerAdPluginEvents.SizeChanged, size => {
+    this.sizeListener ??= await AdMob.addListener(BannerAdPluginEvents.SizeChanged, size => {
       this.zone.run(() => {
         if(size.height > 0){
           this.lastBannerHeight = size.height
@@ -58,15 +61,14 @@ export class Tab3Page implements OnDestroy {
         this.bannerHeight = this.visible ? size.height : 0
       })
     })
-    await AdMob.initialize()
-    await AdMob.requestTrackingAuthorization()
+    return this.consent.prepare()
   }
 
   private async showBanner(){
     try{
-      await this.admobSetup
+      const allowed = await (this.admobSetup = this.setupAdMob())
       //the user may have left the tab while we were waiting
-      if(!this.visible || !Capacitor.isNativePlatform()){
+      if(!allowed || !this.visible){
         return
       }
       if(this.bannerCreated){

@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { FavoriteService } from '../services/favorite.service';
@@ -58,6 +58,11 @@ export class Tab2Page implements OnInit, OnDestroy {
     this.stage = new NGL.Stage("threed",{ backgroundColor: "white" });
     this.stage.mouseControls.add("drag-right", NGL.MouseActions.rotateDrag);
     this.stage.mouseControls.add("drag-left+right", NGL.MouseActions.zoomDrag);
+  }
+
+  @HostListener('window:resize')
+  onResize(){
+    this.stage?.handleResize()
   }
 
   ngOnDestroy(){
@@ -197,12 +202,18 @@ export class Tab2Page implements OnInit, OnDestroy {
   }
 
   async presentNoChemical (err?:unknown) {
-    const offline = err instanceof HttpErrorResponse && err.status === 0
-    const alert = await this.alertController.create({
-      header: offline ? 'No Connection' : 'Chemcial Not Found',
-      message: offline ? 'Only saved favorites are available offline.' : 'Your chemical can no be found in the PubChem database.',
-      buttons: ['OK']
-    });
+    const status = err instanceof HttpErrorResponse ? err.status : undefined
+    let header = 'Chemical Not Found'
+    let message = 'Your chemical cannot be found in the PubChem database.'
+    if(status === 0){
+      header = 'No Connection'
+      message = 'Only saved favorites are available offline.'
+    }
+    else if(status !== undefined && status >= 500){
+      header = 'PubChem Unavailable'
+      message = 'PubChem is not responding. Please try again later.'
+    }
+    const alert = await this.alertController.create({ header, message, buttons: ['OK'] });
     await alert.present();
   }
 

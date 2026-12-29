@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { Platform } from '@ionic/angular/lazy';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
@@ -68,6 +68,18 @@ export class Tab1Page implements OnInit, OnDestroy {
     await this._setSettingDimensions()
     this.smilesDrawer = await new SmilesDrawer.Drawer(this.settings);
     this.drawerReady()
+    this.refreshView()
+  }
+
+  // the drawing has a fixed pixel size, so redraw after rotation. Only width
+  // changes count: the keyboard changes the height
+  @HostListener('window:resize')
+  onResize(){
+    if(!this.smilesDrawer || this.platform.width() === this.settings.width){
+      return
+    }
+    this._setSettingDimensions()
+    this.refreshDrawer()
     this.refreshView()
   }
 
@@ -222,12 +234,18 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   async presentNoChemical (err?:unknown) {
-    const offline = err instanceof HttpErrorResponse && err.status === 0
-    const alert = await this.alertController.create({
-      header: offline ? 'No Connection' : 'Chemcial Not Found',
-      message: offline ? 'Only saved favorites are available offline.' : 'Your chemical can no be found in the PubChem database.',
-      buttons: ['OK']
-    });
+    const status = err instanceof HttpErrorResponse ? err.status : undefined
+    let header = 'Chemical Not Found'
+    let message = 'Your chemical cannot be found in the PubChem database.'
+    if(status === 0){
+      header = 'No Connection'
+      message = 'Only saved favorites are available offline.'
+    }
+    else if(status !== undefined && status >= 500){
+      header = 'PubChem Unavailable'
+      message = 'PubChem is not responding. Please try again later.'
+    }
+    const alert = await this.alertController.create({ header, message, buttons: ['OK'] });
     await alert.present();
   }
 
