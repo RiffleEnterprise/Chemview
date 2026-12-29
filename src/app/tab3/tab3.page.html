@@ -11,6 +11,9 @@
         <ion-row>
           <ion-col size="5" class="info-column">
             <h4>{{favorite}}</h4>
+            @if (savedOffline.has(favorite)) {
+              <p>Available offline</p>
+            }
           </ion-col>
           <ion-col>
             <ion-button (click)="load(favorite)" [attr.aria-label]="'Show ' + favorite" tab="tab1" color="tertiary">

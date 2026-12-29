@@ -1,6 +1,9 @@
 import { Component, NgZone, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FavoriteService } from '../services/favorite.service';
 import { CurrentChemService } from '../services/current-chem.service';
+import { OfflineStoreService } from '../services/offline-store.service';
+import { AlertController } from '@ionic/angular/lazy';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { AdMob, BannerAdPluginEvents, BannerAdPosition } from '@capacitor-community/admob';
@@ -15,6 +18,9 @@ import { AdMob, BannerAdPluginEvents, BannerAdPosition } from '@capacitor-commun
 export class Tab3Page implements OnDestroy {
   favorites=[]
   empty:boolean = true
+  //favorites that have a saved copy on this device
+  savedOffline = new Set<string>()
+  private offlineChanges:Subscription
 
   //special for admob
   //TODO make an android banner, both platforms use the iOS unit right now
@@ -31,8 +37,11 @@ export class Tab3Page implements OnDestroy {
     private favoriteService:FavoriteService,
     private currentChemService:CurrentChemService,
     private router:Router,
-    private zone:NgZone)
+    private zone:NgZone,
+    private offline:OfflineStoreService,
+    private alertController:AlertController)
     {
+    this.offlineChanges = offline.changes.subscribe(() => this.checkOffline())
     this.admobSetup = this.setupAdMob()
   }
 
@@ -89,20 +98,45 @@ export class Tab3Page implements OnDestroy {
     this.showBanner()
     this.favorites = this.favoriteService.getFavorites()
     this.empty = this.favorites.length == 0
+    this.checkOffline()
+  }
+
+  private async checkOffline(){
+    const saved = new Set<string>()
+    for(const favorite of this.favorites){
+      if(await this.offline.get(favorite)){
+        saved.add(favorite)
+      }
+    }
+    this.savedOffline = saved
   }
 
   ngOnDestroy(){
     this.sizeListener?.remove()
+    this.offlineChanges.unsubscribe()
   }
 
   removeFavorite(favorite){
     console.log(favorite)
     this.favoriteService.removeFavorite(favorite)
     this.favorites = this.favoriteService.getFavorites()
+    this.empty = this.favorites.length == 0
   }
 
-  load(favorite){
-    this.currentChemService.setName(favorite)
+  async load(favorite){
+    try{
+      await this.currentChemService.setName(favorite)
+    }
+    catch(err){
+      console.log(err)
+      const alert = await this.alertController.create({
+        header: "Couldn't Load Favorite",
+        message: 'This favorite has not been saved for offline use yet. Connect to the internet and try again.',
+        buttons: ['OK']
+      })
+      await alert.present()
+      return
+    }
     this.router.navigate(['tabs/tab1'])
   }
   

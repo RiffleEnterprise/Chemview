@@ -2,6 +2,8 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed, waitForAsync } from '@angular/core/testing';
 
 import { AppComponent } from './app.component';
+import { FavoriteService } from './services/favorite.service';
+import { FileOpenService } from './services/file-open.service';
 
 describe('AppComponent', () => {
 
@@ -10,6 +12,10 @@ describe('AppComponent', () => {
     TestBed.configureTestingModule({
       declarations: [AppComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      providers: [
+        { provide: FavoriteService, useValue: { backfill: () => Promise.resolve() } },
+        { provide: FileOpenService, useValue: { start: () => undefined } },
+      ],
     }).compileComponents();
   }));
 

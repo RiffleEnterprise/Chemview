@@ -16,9 +16,19 @@ describe('PubchemService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('builds the SDF link for NGL', () => {
-    expect(service.getSDFLink('Water'))
-      .toBe('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/Water/sdf');
+  it('builds an encoded link to the compound page', () => {
+    expect(service.getPageLink('Acetic acid'))
+      .toBe('https://pubchem.ncbi.nlm.nih.gov/compound/Acetic%20acid');
+  });
+
+  it('falls back to the flat structure when there is no 3D one', async () => {
+    const url = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/Salt/sdf';
+    const http = TestBed.inject(HttpTestingController);
+    const result = service.getStructure3d('Salt');
+    http.expectOne(url + '?record_type=3d').flush('', { status: 404, statusText: 'Not Found' });
+    await new Promise(resolve => setTimeout(resolve));
+    http.expectOne(url).flush('flat');
+    expect(await result).toEqual({ sdf: 'flat', is3d: false });
   });
 
   it('reads the molecular formula from the PubChem response', async () => {

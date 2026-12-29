@@ -8,42 +8,51 @@
       }
     </ion-col>
     <ion-col size="1">
-      @if (!favorite) {
-        <ion-button (click)="addFavorite()" aria-label="Add to favorites" color = "tertiary" id="favorite">
-          <ion-icon  name="heart-outline"></ion-icon>
-        </ion-button>
-      }
-      @if (favorite) {
-        <ion-button (click)="removeFavorite()" aria-label="Remove from favorites" color = "tertiary"  id="favorite">
-          <ion-icon  name="heart-sharp"></ion-icon>
-        </ion-button>
+      @if (!currentChem.file) {
+        @if (!favorite) {
+          <ion-button (click)="addFavorite()" aria-label="Add to favorites" color = "tertiary" id="favorite">
+            <ion-icon  name="heart-outline"></ion-icon>
+          </ion-button>
+        }
+        @if (favorite) {
+          <ion-button (click)="removeFavorite()" aria-label="Remove from favorites" color = "tertiary"  id="favorite">
+            <ion-icon  name="heart-sharp"></ion-icon>
+          </ion-button>
+        }
       }
     </ion-col>
 
-  </ion-row>
-  <!-- Keeping this here till we can get image saving working-->
-  <!-- <ion-row>
-  <ion-col size = "10">
-    <!-- empty for spacing
-  </ion-col>
-  <ion-col size="2">
-    <ion-button (click)="saveCanvas()" color = "tertiary" >
-      <ion-icon  name="download-sharp"></ion-icon>
+  </ion-row>  <ion-row class="action-row">
+    <ion-col size = "10">
+      <!-- empty for spacing -->
+    </ion-col>
+    <ion-col size="2">
+    <ion-button (click)="shareView()" [disabled]="!rendered" aria-label="Share" color = "tertiary" >
+      <ion-icon  name="share-outline"></ion-icon>
     </ion-button>
-  </ion-col>
-</ion-row> -->
+    </ion-col>
+  </ion-row>
 </ion-grid>
 
 
 <!-- Bottom information  -->
 <ion-grid id="bottomUI">
+  @if (notice) {
+    <ion-row>
+      <ion-col size="12" class="notice">{{notice}}</ion-col>
+    </ion-row>
+  }
   <ion-row>
     <ion-col size = "12">
-      {{this.currentChem.getName() + " " + this.currentChem.getFormula()}}
+      {{currentChem.getName() + " " + this.currentChem.getFormula()}}
     </ion-col>
   </ion-row>
 </ion-grid>
 
+
+@if (unavailable) {
+  <div class="unavailable">{{unavailable}}</div>
+}
 
 <!-- NGL Viewer -->
 <div id="threed"></div>

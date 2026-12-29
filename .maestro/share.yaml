@@ -1,0 +1,26 @@
+appId: com.dylanriffle.chemviewer.agent
+---
+- runFlow: subflows/launch.yaml
+- runFlow: subflows/search-caffeine.yaml
+- waitForAnimationToEnd
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: "Copy"
+    timeout: 20000
+- takeScreenshot: share-2d
+- tapOn:
+    point: "50%,8%"  # tapping outside dismisses the share sheet
+- tapOn: "3D"
+- assertVisible: "Caffeine C8H10N4O2"
+# wait for the model and for the rotation hint to go away
+- extendedWaitUntil:
+    notVisible: "Drag With Two Fingers.*"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: "Share"
+- extendedWaitUntil:
+    visible: "Copy"
+    timeout: 20000
+- takeScreenshot: share-3d
+- tapOn:
+    point: "50%,8%"  # tapping outside dismisses the share sheet

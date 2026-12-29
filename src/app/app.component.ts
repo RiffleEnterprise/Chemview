@@ -1,4 +1,6 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, HostListener, OnInit } from '@angular/core';
+import { FavoriteService } from './services/favorite.service';
+import { FileOpenService } from './services/file-open.service';
 
 @Component({
     selector: 'app-root',
@@ -7,7 +9,18 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class AppComponent {
-  constructor() {
+export class AppComponent implements OnInit {
+  constructor(private favorites:FavoriteService, private fileOpen:FileOpenService) {
+  }
+
+  ngOnInit(){
+    this.fileOpen.start()
+    this.backfill()
+  }
+
+  /** save offline copies of older favorites whenever there is a connection */
+  @HostListener('window:online')
+  backfill(){
+    this.favorites.backfill()
   }
 }

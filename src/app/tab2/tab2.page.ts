@@ -1,8 +1,11 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
 import { FavoriteService } from '../services/favorite.service';
-import { ImageSaverService } from '../services/image-saver.service';
+import { OfflineStoreService } from '../services/offline-store.service';
+import { composeShareImage, ShareService } from '../services/share.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { ToastController } from '@ionic/angular/lazy';
 import { AlertController } from '@ionic/angular/lazy';
 import * as NGL from 'ngl/dist/ngl.js';
@@ -15,7 +18,16 @@ import * as NGL from 'ngl/dist/ngl.js';
     standalone: false
 })
 
-export class Tab2Page implements OnInit {
+export class Tab2Page implements OnInit, OnDestroy {
+  //why the view is empty, or something worth knowing about what is shown
+  unavailable = ''
+  notice = ''
+  //true once something has been drawn that can be shared
+  rendered = false
+  private active = false
+  private renderRequest = 0
+  private changes:Subscription
+
   //the div that that ngl projects onto
   stage
   //used to fix search bar not non-focussing glitch
@@ -30,68 +42,101 @@ export class Tab2Page implements OnInit {
     private pubchem: PubchemService,
     private currentChem:CurrentChemService,
     private favoriteService: FavoriteService,
-    private imageSaverService: ImageSaverService,
-    private alertController: AlertController
+    private shareService: ShareService,
+    private alertController: AlertController,
+    private offline: OfflineStoreService
     ) {}
 
 
   async ngOnInit(){
+    this.changes = this.currentChem.changes.subscribe(() => {
+      if(this.active){
+        this.checkIfFavorite()
+        this.refreshView()
+      }
+    })
     this.stage = new NGL.Stage("threed",{ backgroundColor: "white" });
     this.stage.mouseControls.add("drag-right", NGL.MouseActions.rotateDrag);
     this.stage.mouseControls.add("drag-left+right", NGL.MouseActions.zoomDrag);
   }
 
+  ngOnDestroy(){
+    this.changes?.unsubscribe()
+  }
+
   ionViewWillEnter(){
+    this.active = true
     this.refreshView()
     this.checkIfFavorite()
-    console.log("test")
   }
 
   ionViewDidEnter(){
+    this.stage.handleResize()
     this.presentToast()
   }
 
-  refreshView(){
+  ionViewWillLeave(){
+    this.active = false
+  }
+
+  async refreshView(){
+    const request = ++this.renderRequest
+    const file = this.currentChem.file
+    const name = this.currentChem.getName()
     this.stage.removeAllComponents()
-    console.log(this.currentChem.getName( ))
-    this.stage.loadFile(this.pubchem.getSDFLink(this.currentChem.getName()),{ ext: "sdf" } ).then( ( comp ) => {
-      comp.addRepresentation( "ball+stick", { multipleBond: true } );
-      this.stage.autoView();
-    } );
     this.stage.setSpin(false);
+    this.unavailable = ''
+    this.notice = file ? 'From file ' + file.fileName + (file.count > 1 ? ` (structure 1 of ${file.count})` : '') : ''
+    this.rendered = false
+    if(file && !file.sdf3d){
+      this.unavailable = '3D view not available: this file has no 3D coordinates.'
+      return
+    }
+    try{
+      let sdf = file?.sdf3d
+      if(!file){
+        const structure = (await this.offline.get(name)) ?? await this.pubchem.getStructure3d(name)
+        if(request !== this.renderRequest){
+          return
+        }
+        sdf = structure.sdf
+        this.notice = structure.is3d ? '' : 'PubChem has no 3D structure for this compound; showing it flat.'
+      }
+      const component = await this.stage.loadFile(new Blob([sdf], { type: 'text/plain' }), { ext: "sdf" })
+      if(request !== this.renderRequest){
+        this.stage.removeComponent(component)
+        return
+      }
+      component.addRepresentation( "ball+stick", { multipleBond: true } );
+      this.stage.autoView();
+      this.rendered = true
+    }
+    catch(err){
+      console.log(err)
+      if(request === this.renderRequest){
+        this.unavailable = file ? "This file's structure can't be shown in 3D." : "The 3D structure couldn't be loaded. Check your connection."
+      }
+    }
+  }
+
+  async captureView(caption:string){
+    const blob:Blob = await this.stage.makeImage({ factor: 1, antialias: true, trim: false, transparent: false })
+    const bitmap = await createImageBitmap(blob)
+    return composeShareImage(bitmap, bitmap.width, bitmap.height, caption)
   }
 
   async search(event,first:boolean){
-    console.log("term is:"+ this.searchQuery)
-    const pastName = this.currentChem.getName()
-    console.log("past name: " + pastName)
     try{
       await this.currentChem.setName(this.searchQuery)
     }
-    catch{
+    catch(err){
       if(first){
-      await this.currentChem.setName(pastName)
-      setTimeout(() => {this.search(event,false)}, 500);
+        setTimeout(() => {this.search(event,false)}, 500);
       }
       else{
-      this.presentNoChemical()
-      await this.currentChem.setName(pastName)
+        this.presentNoChemical(err)
       }
       return
-    }
-    
-    try{
-      this.refreshView()
-    }
-    catch{
-      console.log("in catch")
-      if(first){
-        setTimeout(() => {this.search(event,false)}, 5000);
-      }
-      else{
-        this.presentNoChemical()
-        this.currentChem.setName(pastName)
-      }
     }
     this._popSearch()
     this.checkIfFavorite()
@@ -104,13 +149,8 @@ export class Tab2Page implements OnInit {
   }
 
   checkIfFavorite(){
-    //Checks if current chem is a favorite
-    if(this.favoriteService.favoritesContains(this.currentChem.getName())){
-      this.favorite = true
-    }
-    else{
-      this.favorite = false
-    }
+    //files can't be favorited, their names mean nothing to PubChem
+    this.favorite = !this.currentChem.file && this.favoriteService.favoritesContains(this.currentChem.getName())
   }
 
   removeFavorite(){
@@ -128,8 +168,26 @@ export class Tab2Page implements OnInit {
     toast.present();
   }
 
-  saveCanvas(){
-    //this.imageSaverService.saveImage(canvas)
+  async shareView(){
+    try{
+      const name = this.currentChem.getName()
+      const caption = name + ' ' + this.currentChem.getFormula()
+      const link = this.currentChem.file ? undefined : this.pubchem.getPageLink(name)
+      const image = await this.captureView(caption)
+      if(!image){
+        throw new Error('the captured view is blank')
+      }
+      await this.shareService.share(image, caption, link)
+    }
+    catch(err){
+      console.log(err)
+      const alert = await this.alertController.create({
+        header: "Couldn't Share",
+        message: 'No image of this view could be shared.',
+        buttons: ['OK']
+      });
+      await alert.present();
+    }
   }
 
   _popSearch(){
@@ -138,15 +196,14 @@ export class Tab2Page implements OnInit {
     setTimeout(() => {this.popSearch = true}, 500);
   }
 
-  async presentNoChemical () {
+  async presentNoChemical (err?:unknown) {
+    const offline = err instanceof HttpErrorResponse && err.status === 0
     const alert = await this.alertController.create({
-      header: 'Chemcial Not Found',
-      message: 'Your chemical can no be found in the PubChem database.',
+      header: offline ? 'No Connection' : 'Chemcial Not Found',
+      message: offline ? 'Only saved favorites are available offline.' : 'Your chemical can no be found in the PubChem database.',
       buttons: ['OK']
     });
     await alert.present();
-    const { role } = await alert.onDidDismiss();
-    console.log('onDidDismiss resolved with role', role);
   }
 
 }

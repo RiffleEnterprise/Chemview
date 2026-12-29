@@ -21,3 +21,26 @@
     overflow-wrap: anywhere;
     pointer-events: none;
 }
+
+.action-row{
+    pointer-events: none;
+}
+.action-row ion-button{
+    pointer-events: auto;
+}
+.notice{
+    font-size: 14px;
+    color: #555;
+}
+.unavailable{
+    position: absolute;
+    top: 40%;
+    left: 0;
+    width: 100%;
+    padding: 0 32px;
+    text-align: center;
+    color: black;
+    font-size: 17px;
+    z-index: 2;
+    pointer-events: none;
+}

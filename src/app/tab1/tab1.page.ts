@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { Platform } from '@ionic/angular/lazy';
 import { PubchemService } from '../services/pubchem.service';
 import { CurrentChemService } from '../services/current-chem.service';
@@ -8,7 +8,10 @@ import { ModalController } from '@ionic/angular/lazy';
 import { TwodSettingsPage } from '../popups/twod-settings/twod-settings.page';
 import { Settings,DefaultSettings } from '../models/settings';
 import { SettingsService } from '../services/settings.service';
-import { ImageSaverService } from '../services/image-saver.service';
+import { OfflineStoreService } from '../services/offline-store.service';
+import { composeShareImage, ShareService } from '../services/share.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { AlertController } from '@ionic/angular/lazy';
 import SmilesDrawer from 'smiles-drawer/app.js';
 
@@ -19,7 +22,19 @@ import SmilesDrawer from 'smiles-drawer/app.js';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class Tab1Page implements OnInit {
+export class Tab1Page implements OnInit, OnDestroy {
+
+  //why the view is empty, or something worth knowing about what is shown
+  unavailable = ''
+  notice = ''
+  //true once something has been drawn that can be shared
+  rendered = false
+  private active = false
+  private renderRequest = 0
+  private changes:Subscription
+  private drawerReady:() => void
+  private readonly ready = new Promise<void>(resolve => this.drawerReady = resolve)
+
 
   popSearch = true
   searchQuery:string;
@@ -35,17 +50,29 @@ export class Tab1Page implements OnInit {
     public currentChem:CurrentChemService,
     private favoriteService: FavoriteService,
     public modalController: ModalController,
-    private imageSaverService:ImageSaverService,
+    private shareService:ShareService,
     private settingsService:SettingsService,
-    private alertController:AlertController,) 
+    private alertController:AlertController,
+    private offline:OfflineStoreService,) 
   {
   }
 
   async ngOnInit(){
+    this.changes = this.currentChem.changes.subscribe(() => {
+      if(this.active){
+        this.checkIfFavorite()
+        this.refreshView()
+      }
+    })
     this.settings = await this.settingsService.init()
     await this._setSettingDimensions()
     this.smilesDrawer = await new SmilesDrawer.Drawer(this.settings);
-    await this.refreshView()
+    this.drawerReady()
+    this.refreshView()
+  }
+
+  ngOnDestroy(){
+    this.changes?.unsubscribe()
   }
 
   private _setSettingDimensions(){
@@ -54,57 +81,84 @@ export class Tab1Page implements OnInit {
   }
 
   ionViewWillEnter(){
+    this.active = true
     this.checkIfFavorite()
     this.refreshView()
+  }
+
+  ionViewWillLeave(){
+    this.active = false
   }
 
   refreshDrawer(){
     this.smilesDrawer = new SmilesDrawer.Drawer(this.settings)
   }
   
-  refreshView(){
-    this.pubchem.getSmiles(this.currentChem.getName()).then(smiles =>{
-      SmilesDrawer.parse(smiles, (tree) => {
-        this.smilesDrawer.draw(tree, 'twod', 'light', false);
-        }, (err) => {
-            console.log(err);
-        })
-  
-      }
-    )
+  async refreshView(){
+    const request = ++this.renderRequest
+    const file = this.currentChem.file
+    const name = this.currentChem.getName()
+    this.unavailable = ''
+    this.notice = file ? this.describeFile() : ''
+    this.rendered = false
+    await this.ready
+
+    let smiles:string
+    try{
+      smiles = file ? file.smiles : (await this.offline.get(name))?.smiles ?? await this.pubchem.getSmiles(name)
+    }
+    catch(err){
+      console.log(err)
+    }
+    if(request !== this.renderRequest){
+      return
+    }
+    this.clearCanvas()
+    if(!smiles){
+      this.unavailable = file ? "This file's structure can't be drawn in 2D." : "The 2D structure couldn't be loaded. Check your connection."
+      return
+    }
+    SmilesDrawer.parse(smiles, (tree) => {
+      this.smilesDrawer.draw(tree, 'twod', 'light', false);
+      this.rendered = true
+    }, (err) => {
+      console.log(err);
+      this.clearCanvas()
+      this.unavailable = "This structure can't be drawn in 2D."
+    })
+  }
+
+  private describeFile(){
+    const { fileName, count } = this.currentChem.file
+    return 'From file ' + fileName + (count > 1 ? ` (structure 1 of ${count})` : '')
+  }
+
+  private clearCanvas(){
+    const canvas = document.getElementById('twod') as HTMLCanvasElement
+    const context = canvas?.getContext('2d')
+    context?.save()
+    context?.setTransform(1, 0, 0, 1, 0, 0)
+    context?.clearRect(0, 0, canvas.width, canvas.height)
+    context?.restore()
+  }
+
+  async captureView(caption:string){
+    const canvas = document.getElementById('twod') as HTMLCanvasElement
+    return composeShareImage(canvas, canvas.width, canvas.height, caption)
   }
 
   async search(event,first:boolean){
-    console.log("term is:"+ this.searchQuery)
-    const pastName = this.currentChem.getName()
-    console.log("past name: " + pastName)
     try{
       await this.currentChem.setName(this.searchQuery)
     }
-    catch{
+    catch(err){
       if(first){
-      await this.currentChem.setName(pastName)
-      setTimeout(() => {this.search(event,false)}, 500);
+        setTimeout(() => {this.search(event,false)}, 500);
       }
       else{
-      this.presentNoChemical()
-      await this.currentChem.setName(pastName)
+        this.presentNoChemical(err)
       }
       return
-    }
-    
-    try{
-      this.refreshView()
-    }
-    catch{
-      console.log("in catch")
-      if(first){
-        setTimeout(() => {this.search(event,false)}, 5000);
-      }
-      else{
-        this.presentNoChemical()
-        this.currentChem.setName(pastName)
-      }
     }
     this._popSearch()
     this.checkIfFavorite()
@@ -116,13 +170,8 @@ export class Tab1Page implements OnInit {
   }
 
   checkIfFavorite(){
-    //Checks if current chem is a favorite
-    if(this.favoriteService.favoritesContains(this.currentChem.getName())){
-      this.favorite = true
-    }
-    else{
-      this.favorite = false
-    }
+    //files can't be favorited, their names mean nothing to PubChem
+    this.favorite = !this.currentChem.file && this.favoriteService.favoritesContains(this.currentChem.getName())
   }
 
   removeFavorite(){
@@ -144,8 +193,26 @@ export class Tab1Page implements OnInit {
     return await modal.present();
   }
 
-  saveCanvas(){
-    //this.imageSaverService.saveImage(canvas)
+  async shareView(){
+    try{
+      const name = this.currentChem.getName()
+      const caption = name + ' ' + this.currentChem.getFormula()
+      const link = this.currentChem.file ? undefined : this.pubchem.getPageLink(name)
+      const image = await this.captureView(caption)
+      if(!image){
+        throw new Error('the captured view is blank')
+      }
+      await this.shareService.share(image, caption, link)
+    }
+    catch(err){
+      console.log(err)
+      const alert = await this.alertController.create({
+        header: "Couldn't Share",
+        message: 'No image of this view could be shared.',
+        buttons: ['OK']
+      });
+      await alert.present();
+    }
   }
 
   _popSearch(){
@@ -154,15 +221,14 @@ export class Tab1Page implements OnInit {
     setTimeout(() => {this.popSearch = true}, 500);
   }
 
-  async presentNoChemical () {
+  async presentNoChemical (err?:unknown) {
+    const offline = err instanceof HttpErrorResponse && err.status === 0
     const alert = await this.alertController.create({
-      header: 'Chemcial Not Found',
-      message: 'Your chemical can no be found in the PubChem database.',
+      header: offline ? 'No Connection' : 'Chemcial Not Found',
+      message: offline ? 'Only saved favorites are available offline.' : 'Your chemical can no be found in the PubChem database.',
       buttons: ['OK']
     });
     await alert.present();
-    const { role } = await alert.onDidDismiss();
-    console.log('onDidDismiss resolved with role', role);
   }
 
 }
